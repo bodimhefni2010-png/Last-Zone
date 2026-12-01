@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Zone - Admin</title>
+<style>body{font-family:system-ui,sans-serif;background:#10131c;color:#eee;margin:0;padding:20px}h1{color:#ffb020}
+.card{background:#1b2133;border-radius:12px;padding:16px;margin:12px 0}.n{font-size:42px;font-weight:700;color:#5fd1ff}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #333;text-align:left}button{background:#ff5a1f;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}</style></head>
+<body><h1>Last Zone Admin</h1><div id="out"><button id="in">Sign in with Google</button></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyDF_badK_JV5cZHBkK--q7EExGKrwoD1zU",authDomain:"last-zone-game-30d16.firebaseapp.com",projectId:"last-zone-game-30d16"});
+const auth=getAuth(app),db=getFirestore(app),out=document.getElementById('out');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function show(){
+  try{
+    const ev=await getDocs(collection(db,'events')),pl=await getDocs(collection(db,'players'));
+    const opens=ev.docs.map(d=>d.data()).filter(e=>e.kind==='open'&&e.device!=='selftest');
+    const devices=new Set(opens.map(e=>e.device)),matches=ev.docs.filter(d=>d.data().kind==='match').length;
+    const players=pl.docs.map(d=>d.data()).filter(p=>p.name!=='selftest').sort((a,b)=>(b.t||0)-(a.t||0));
+    out.innerHTML=`<div class="card">Opens<div class="n">${opens.length}</div>Unique devices<div class="n">${devices.size}</div></div>
+    <div class="card">Registered<div class="n">${players.length}</div>Matches played<div class="n">${matches}</div></div>
+    <div class="card"><h3>Registered players</h3><table><tr><th>Name</th><th>Phone</th><th>Joined</th></tr>${players.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td>${new Date((p.t||0)*1000).toLocaleString()}</td></tr>`).join('')}</table></div>`;
+  }catch(e){out.innerHTML='<div class="card">No access. Sign in with the owner account.</div><button id="in">Sign in with Google</button>';bind();}
+}
+function bind(){const b=document.getElementById('in');if(b)b.onclick=()=>signInWithPopup(auth,new GoogleAuthProvider());}
+bind();onAuthStateChanged(auth,u=>{if(u)show();});
+</script></body></html>
