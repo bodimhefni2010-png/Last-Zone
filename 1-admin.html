@@ -27,8 +27,11 @@ async function show(){
     const opens=ev.docs.map(d=>d.data()).filter(e=>e.kind==='open'&&e.device!=='selftest');
     const devices=new Set(opens.map(e=>e.device)),matches=ev.docs.filter(d=>d.data().kind==='match').length;
     const players=pl.docs.map(d=>d.data()).filter(p=>p.name!=='selftest').sort((a,b)=>(b.t||0)-(a.t||0));
+    const lastR={};ev.docs.map(d=>d.data()).filter(e=>e.kind==='rating'&&e.device!=='selftest'&&e.stars>=0.5&&e.stars<=5).sort((x,y)=>(x.t||0)-(y.t||0)).forEach(e=>{lastR[e.device]=e.stars;});
+    const rv=Object.values(lastR),ravg=rv.length?(rv.reduce((x,y)=>x+y,0)/rv.length).toFixed(2):'-';
     out.innerHTML=`<div class="card">Opens<div class="n">${opens.length}</div>Unique devices<div class="n">${devices.size}</div></div>
     <div class="card">Registered<div class="n">${players.length}</div>Matches played<div class="n">${matches}</div></div>
+    <div class="card">Rating (average of 5)<div class="n">${ravg}</div>Ratings count (one per device, latest kept)<div class="n">${rv.length}</div></div>
     <div class="card"><h3>Registered players</h3><table><tr><th>Name</th><th>Phone</th><th>Joined</th></tr>${players.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td>${new Date((p.t||0)*1000).toLocaleString()}</td></tr>`).join('')}</table></div>`;
   }catch(e){out.innerHTML='<div class="card">No access ('+esc(e.code||e.message)+'). Sign in with the owner account.</div><button id="out2">Sign out</button>';document.getElementById('out2').onclick=()=>signOut(auth);}
 }
