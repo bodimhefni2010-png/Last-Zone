@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Zone - Admin</title>
+<style>body{font-family:system-ui,sans-serif;background:#10131c;color:#eee;margin:0;padding:20px}h1{color:#ffb020}
+.card{background:#1b2133;border-radius:12px;padding:16px;margin:12px 0}.n{font-size:42px;font-weight:700;color:#5fd1ff}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #333;text-align:left}button{background:#ff5a1f;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}</style></head>
+<body><h1>Last Zone Admin</h1><div id="out"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,sendEmailVerification,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyDF_badK_JV5cZHBkK--q7EExGKrwoD1zU",authDomain:"last-zone-game-30d16.firebaseapp.com",projectId:"last-zone-game-30d16"});
+const auth=getAuth(app),db=getFirestore(app),out=document.getElementById('out');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function form(msg){
+  out.innerHTML=`<div class="card"><h3>Owner sign in</h3>${msg?'<p>'+esc(msg)+'</p>':''}
+  <form id="f"><p><input id="email" name="email" type="email" autocomplete="username" value="bodi.m.hefni2010@gmail.com" style="width:100%;padding:10px;font-size:16px"></p>
+  <p><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;padding:10px;font-size:16px"></p>
+  <button id="in" type="submit">Sign in</button></form></div>`;
+  document.getElementById('f').onsubmit=async e=>{e.preventDefault();
+    try{await signInWithEmailAndPassword(auth,document.getElementById('email').value.trim(),document.getElementById('pw').value);}
+    catch(err){form('Sign in failed: '+(err.code||err.message));}};
+}
+async function show(){
+  try{
+    if(!auth.currentUser.emailVerified){await sendEmailVerification(auth.currentUser).catch(()=>{});out.innerHTML='<div class="card">A verification link was sent to the owner Gmail. Open it, then reload this page.</div><button id="out2">Sign out</button>';document.getElementById('out2').onclick=()=>signOut(auth);return;}
+    const ev=await getDocs(collection(db,'events')),pl=await getDocs(collection(db,'players'));
+    const opens=ev.docs.map(d=>d.data()).filter(e=>e.kind==='open'&&e.device!=='selftest');
+    const devices=new Set(opens.map(e=>e.device)),matches=ev.docs.filter(d=>d.data().kind==='match').length;
+    const players=pl.docs.map(d=>d.data()).filter(p=>p.name!=='selftest').sort((a,b)=>(b.t||0)-(a.t||0));
+    out.innerHTML=`<div class="card">Opens<div class="n">${opens.length}</div>Unique devices<div class="n">${devices.size}</div></div>
+    <div class="card">Registered<div class="n">${players.length}</div>Matches played<div class="n">${matches}</div></div>
+    <div class="card"><h3>Registered players</h3><table><tr><th>Name</th><th>Phone</th><th>Joined</th></tr>${players.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.phone)}</td><td>${new Date((p.t||0)*1000).toLocaleString()}</td></tr>`).join('')}</table></div>`;
+  }catch(e){out.innerHTML='<div class="card">No access ('+esc(e.code||e.message)+'). Sign in with the owner account.</div><button id="out2">Sign out</button>';document.getElementById('out2').onclick=()=>signOut(auth);}
+}
+onAuthStateChanged(auth,u=>{if(u)show();else form('');});
+</script></body></html>
